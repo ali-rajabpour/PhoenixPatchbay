@@ -126,17 +126,14 @@ class HandoffStore:
         target = handoff_file(key, folder, self._paths)
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
+            # Checked before writing: a tracked handoff is never "ignored", and
+            # writing first would overwrite a file that belongs to the repo.
+            if folder is not None and is_git_repo(folder) and not assert_ignored(target):
+                logger.error("Handoff at %s is not ignored by git; not writing", target)
+                return False
             target.write_text(text, encoding="utf-8")
         except OSError as exc:
             logger.warning("Cannot write handoff %s: %s", target, exc)
-            return False
-
-        if folder is not None and is_git_repo(folder) and not assert_ignored(target):
-            # Writing the rule is not proof it applies. An unprotected handoff
-            # in a repository is how a working file reaches a commit, so remove
-            # it rather than leave it there.
-            logger.error("Handoff at %s is not ignored by git; removing it", target)
-            target.unlink(missing_ok=True)
             return False
         return True
 

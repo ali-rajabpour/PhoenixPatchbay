@@ -270,3 +270,17 @@ def test_history_is_refused_when_git_would_track_it(tmp_path: Path) -> None:
     subprocess.run(["git", "add", "-f", str(history)], cwd=folder, check=True)
 
     assert not store.append_revision(KEY, folder, "consolidation")
+
+
+def test_tracked_handoff_is_neither_overwritten_nor_removed(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    folder = _folder(tmp_path)
+    subprocess.run(["git", "init", "-q"], cwd=folder, check=True)
+    handoff = folder / "handoffs" / "c100-t110.md"
+    handoff.parent.mkdir()
+    handoff.write_text("committed by the user\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-f", str(handoff)], cwd=folder, check=True)
+
+    assert not store.write(KEY, folder, "# Handoff\n\nreplacement\n")
+
+    assert handoff.read_text(encoding="utf-8") == "committed by the user\n"
